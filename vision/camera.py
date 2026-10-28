@@ -1,31 +1,25 @@
-
 import cv2
 
 
-def main():
-    camera = cv2.VideoCapture(0)
+class Camera:
+    def __init__(self, camera_index=0, width=640, height=480):
+        self.camera = cv2.VideoCapture(camera_index)
 
-    if not camera.isOpened():
-        print("Erro: não foi possível abrir a webcam.")
-        return
+        if not self.camera.isOpened():
+            raise RuntimeError("Não foi possível abrir a webcam.")
 
-    try:
-        while True:
-            success, frame = camera.read()
+        self.camera.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+        self.camera.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
 
-            if not success:
-                print("Erro ao capturar imagem.")
-                break
+    def read(self):
+        success, frame = self.camera.read()
 
-            cv2.imshow("ErgoMaker - Webcam", frame)
+        if not success:
+            raise RuntimeError("Não foi possível capturar a imagem.")
 
-            if cv2.waitKey(1) & 0xFF == ord("q"):
-                break
+        return frame
 
-    finally:
-        camera.release()
-        cv2.destroyAllWindows()
+    def release(self):
+        if self.camera.isOpened():
+            self.camera.release()
 
-
-if __name__ == "__main__":
-    main()
