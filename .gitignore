@@ -1,6 +1,22 @@
+# Ambiente virtual
 .venv/
-.venv/
-*.db
+venv/
+
+# Python
 __pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE
+.vscode/
 .idea/
-.idea/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Arquivos de ambiente
+.env
+
+# Banco local
+*.db

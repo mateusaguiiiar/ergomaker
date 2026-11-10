@@ -1,0 +1,6 @@
+opencv-python
+mediapipe
+numpy
+PySide6
+SQLAlchemy
+pytest
