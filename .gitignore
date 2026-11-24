@@ -17,3 +17,6 @@ Thumbs.db
 
 # Arquivos de ambiente
 .env
+
+# Banco local
+*.db
