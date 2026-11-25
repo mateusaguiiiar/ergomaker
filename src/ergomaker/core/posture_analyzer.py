@@ -21,8 +21,8 @@ class AnalyzerConfig:
     min_visibility: float = 0.5
     min_presence: float = 0.5
     aspect_ratio: float = 640 / 480  # largura / altura do frame
-    neck_ratio_drop_max: float = 0.12
-    proximity_increase_max: float = 0.15
+    neck_ratio_drop_max: float = 0.06
+    proximity_increase_max: float = 0.10
 
     @property
     def limits(self) -> dict[str, float]:

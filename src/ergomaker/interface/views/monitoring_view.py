@@ -1,3 +1,4 @@
+import time
 import cv2
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QImage, QPixmap
@@ -11,10 +12,12 @@ class MonitoringView(QWidget):
     pause_requested = Signal()
     resume_requested = Signal()
     stop_requested = Signal()
+    calibrate_requested = Signal()
 
     def __init__(self):
         super().__init__()
         self._paused = False
+        self._calibration_msg_until = 0.0
         self.setup_ui()
         self._set_running(False)
 
@@ -52,15 +55,18 @@ class MonitoringView(QWidget):
 
         buttons_layout = QHBoxLayout()
         self.start_button = QPushButton("Iniciar")
+        self.calibrate_button = QPushButton("Calibrar Postura")
         self.pause_button = QPushButton("Pausar")
         self.stop_button = QPushButton("Encerrar")
         self.start_button.setObjectName("PrimaryButton")
 
         self.start_button.clicked.connect(self._on_start)
+        self.calibrate_button.clicked.connect(self.calibrate_requested.emit)
         self.pause_button.clicked.connect(self._on_pause)
         self.stop_button.clicked.connect(self._on_stop)
 
         buttons_layout.addWidget(self.start_button)
+        buttons_layout.addWidget(self.calibrate_button)
         buttons_layout.addWidget(self.pause_button)
         buttons_layout.addWidget(self.stop_button)
         layout.addLayout(buttons_layout)
@@ -69,6 +75,7 @@ class MonitoringView(QWidget):
     # botões
     def _set_running(self, running: bool):
         self.start_button.setEnabled(not running)
+        self.calibrate_button.setEnabled(running)
         self.pause_button.setEnabled(running)
         self.stop_button.setEnabled(running)
 
@@ -83,10 +90,12 @@ class MonitoringView(QWidget):
         if self._paused:
             self._paused = False
             self.pause_button.setText("Pausar")
+            self.calibrate_button.setEnabled(True)
             self.resume_requested.emit()
         else:
             self._paused = True
             self.pause_button.setText("Retomar")
+            self.calibrate_button.setEnabled(False)
             self.pause_requested.emit()
 
     def _on_stop(self):
@@ -97,6 +106,7 @@ class MonitoringView(QWidget):
         self.stop_requested.emit()
 
     def on_calibrated(self, ok: bool):
+        self._calibration_msg_until = time.monotonic() + 2.5
         if ok:
             self.message_label.setText("Postura calibrada como referência!")
         else:
@@ -107,7 +117,8 @@ class MonitoringView(QWidget):
     # slots chamados pelo worker
     def update_result(self, data: dict):
         self.status_label.setText(f"Estado: {data['status']}")
-        self.message_label.setText(data.get("message", ""))
+        if time.monotonic() >= self._calibration_msg_until:
+            self.message_label.setText(data.get("message", ""))
 
     def update_frame(self, frame):
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)

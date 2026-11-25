@@ -31,6 +31,7 @@ def main():
         worker = MonitorWorker(lambda: build_pipeline(repo))
         worker.result_ready.connect(view.update_result)
         worker.frame_ready.connect(view.update_frame)
+        worker.calibrated.connect(view.on_calibrated)
         worker.failed.connect(view.show_error)
         worker.finished.connect(window.history_view.refresh)
         current["worker"] = worker
@@ -44,10 +45,15 @@ def main():
         if current["worker"]:
             current["worker"].resume()
 
+    def calibrate():
+        if current["worker"]:
+            current["worker"].calibrate()
+
     view.start_requested.connect(start)
     view.pause_requested.connect(pause)
     view.resume_requested.connect(resume)
     view.stop_requested.connect(stop_current)
+    view.calibrate_requested.connect(calibrate)
     app.aboutToQuit.connect(stop_current)
 
     window.show()
