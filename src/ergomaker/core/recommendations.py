@@ -19,12 +19,19 @@ RECOMMENDATIONS: dict[str, str] = {
     ),
 }
 
+MESSAGE_GOOD = "Postura adequada. Continue assim!"
+MESSAGE_UNKNOWN = (
+    "Não foi possível avaliar sua postura. "
+    "Posicione-se de frente para a câmera, com ombros e cabeça visíveis."
+)
+
+
 def get_recommendation(issue: str) -> str:
     return RECOMMENDATIONS.get(issue, "Ajuste sua postura.")
 
 
 def get_message(status: PostureStatus, issues: Sequence[str] = ()) -> str:
-# Mensagem principal. ``issues`` deve vir ordenada da mais grave à menos.
+    # Mensagem principal. ``issues`` deve vir ordenada da mais grave à menos.
     if status is PostureStatus.GOOD:
         return MESSAGE_GOOD
     if status is PostureStatus.UNKNOWN or not issues:
