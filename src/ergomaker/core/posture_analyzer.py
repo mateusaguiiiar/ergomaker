@@ -1,9 +1,9 @@
 from __future__ import annotations
-
 import math
 from dataclasses import dataclass, field, replace
 from typing import Mapping, Optional
 
+from matplotlib.pylab import get
 from ergomaker.core.posture_state import PostureStatus
 from ergomaker.core.recommendations import get_message
 
@@ -21,6 +21,8 @@ class AnalyzerConfig:
     min_visibility: float = 0.5
     min_presence: float = 0.5
     aspect_ratio: float = 640 / 480  # largura / altura do frame
+    neck_ratio_drop_max: float = 0.12
+    proximity_increase_max: float = 0.15
 
     @property
     def limits(self) -> dict[str, float]:
@@ -28,6 +30,8 @@ class AnalyzerConfig:
             "head_tilt": self.head_tilt_max,
             "shoulder_asymmetry": self.shoulder_asymmetry_max,
             "torso_tilt": self.torso_tilt_max,
+            "shoulder_elevation": self.neck_ratio_drop_max,
+            "screen_proximity": self.proximity_increase_max
         }
 
 
@@ -82,18 +86,30 @@ class PostureAnalyzer:
                 message=get_message(PostureStatus.UNKNOWN),
             )
 
-        metrics = {
-            name: abs(value - self._baseline.get(name, 0.0))
-            for name, value in raw.items()
-        }
+        metrics: dict[str, float] = {}
+        for name in ("head_tilt", "shoulder_asymmetry", "torso_tilt"):
+            if name in raw:
+                metrics[name] = abs(raw[name] - self._baseline.get(name, 0.0))
+
+        # Métricas direcionais (exigem baseline calibrado)
+        if self.is_calibrated:
+            if "neck_ratio" in raw and "neck_ratio" in self._baseline:
+                metrics["shoulder_elevation"] = max(
+                    0.0, self._baseline["neck_ratio"] - raw["neck_ratio"]
+                )
+            if "shoulder_width" in raw and self._baseline.get("shoulder_width", 0.0) > 1e-6:
+                base_w = self._baseline["shoulder_width"]
+                metrics["screen_proximity"] = max(
+                    0.0, (raw["shoulder_width"] - base_w) / base_w
+                )
 
         limits = self.config.limits
         exceeded = {
             name: value / limits[name]
             for name, value in metrics.items()
-            if value > limits[name]
+            if name in limits and value > limits[name]
         }
-# mais grave primeiro maior excesso proporcional ao limite
+        # mais grave primeiro: maior excesso proporcional ao limite
         issues = tuple(sorted(exceeded, key=exceeded.get, reverse=True))
 
         status = PostureStatus.WARNING if issues else PostureStatus.GOOD
@@ -144,6 +160,24 @@ class PostureAnalyzer:
             shoulder_mid = _midpoint(l_sh, r_sh)
             hip_mid = _midpoint(l_hip, r_hip)
             raw["torso_tilt"] = _angle_from_vertical(hip_mid, shoulder_mid, aspect)
+
+        ears_ok = self._reliable(l_ear) and self._reliable(r_ear)
+        if ears_ok:
+            raw["head_tilt"] = _angle_from_horizontal(l_ear, r_ear, aspect)
+
+        l_sh, r_sh = get("left_shoulder"), get("right_shoulder")
+        shoulders_ok = self._reliable(l_sh) and self._reliable(r_sh)
+        if shoulders_ok:
+            raw["shoulder_asymmetry"] = _angle_from_horizontal(l_sh, r_sh, aspect)
+            dx_sh = (r_sh["x"] - l_sh["x"]) * aspect
+            dy_sh = r_sh["y"] - l_sh["y"]
+            sh_width = math.hypot(dx_sh, dy_sh)
+            if sh_width > 1e-6:
+                raw["shoulder_width"] = sh_width
+                if ears_ok:
+                    ear_mid_y = (l_ear["y"] + r_ear["y"]) / 2
+                    sh_mid_y = (l_sh["y"] + r_sh["y"]) / 2
+                    raw["neck_ratio"] = (sh_mid_y - ear_mid_y) / sh_width
 
         return raw
 
