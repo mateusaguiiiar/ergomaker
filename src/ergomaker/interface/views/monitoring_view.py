@@ -96,6 +96,14 @@ class MonitoringView(QWidget):
         self.status_label.setText("Estado: UNKNOWN")
         self.stop_requested.emit()
 
+    def on_calibrated(self, ok: bool):
+        if ok:
+            self.message_label.setText("Postura calibrada como referência!")
+        else:
+            self.message_label.setText(
+                "Não foi possível calibrar. Posicione-se de frente para a câmera."
+            )
+
     # slots chamados pelo worker
     def update_result(self, data: dict):
         self.status_label.setText(f"Estado: {data['status']}")
