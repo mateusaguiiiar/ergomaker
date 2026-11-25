@@ -16,6 +16,7 @@ class MonitoringPipeline:
         self.session_id = None
         self._last_key = None
         self._last_tick = None
+        self._last_landmarks = None
 
     def start(self):
         self.session_id = self._repo.start_session()
@@ -36,6 +37,7 @@ class MonitoringPipeline:
 
         # o MediaPipe em modo VIDEO exige timestamps crescentes, em ms
         landmarks = self._detector.detect(frame, int(now * 1000))
+        self._last_landmarks = landmarks
         result = self._analyzer.analyze(landmarks)
 
         is_bad = result.status.value == "WARNING"
@@ -58,6 +60,14 @@ class MonitoringPipeline:
             self._last_key = key
 
         return result, self._detector.draw_landmarks(frame)
+
+    def calibrate(self) -> bool:
+        """Define os últimos landmarks detectados como postura de referência."""
+        ok = self._analyzer.calibrate(self._last_landmarks)
+        if ok:
+            self._timer.reset()
+            self._last_key = None
+        return ok
 
     def stop(self):
         self._repo.end_session(self.session_id, self._stats.to_dict())
