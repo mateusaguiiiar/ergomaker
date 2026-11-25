@@ -7,6 +7,7 @@ class MonitorWorker(QThread):
     result_ready = Signal(dict)    # PostureResult.to_dict()
     frame_ready = Signal(object)   # frame BGR (numpy) com os landmarks desenhados
     failed = Signal(str)
+    calibrated = Signal(bool)
 
     def __init__(self, pipeline_factory):
         super().__init__()
@@ -14,10 +15,14 @@ class MonitorWorker(QThread):
         self._stop_requested = False
         self._paused = False
         self._resume_requested = False
+        self._calibrate_requested = False
 
     def stop(self):
         self._stop_requested = True
 
+    def calibrate(self):
+        self._calibrate_requested = True
+    
     def pause(self):
         self._paused = True
 
@@ -39,6 +44,10 @@ class MonitorWorker(QThread):
                     pipeline.resume()
                     self._resume_requested = False
                 result, frame = pipeline.step()
+                if self._calibrate_requested:
+                    ok = pipeline.calibrate()
+                    self._calibrate_requested = False
+                    self.calibrated.emit(ok)
                 self.result_ready.emit(result.to_dict())
                 self.frame_ready.emit(frame)
         except Exception as exc:
