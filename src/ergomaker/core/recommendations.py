@@ -1,7 +1,5 @@
 from __future__ import annotations
-
 from typing import Sequence
-
 from ergomaker.core.posture_state import PostureStatus
 
 RECOMMENDATIONS: dict[str, str] = {
@@ -10,17 +8,16 @@ RECOMMENDATIONS: dict[str, str] = {
         "sem inclinar para o lado e evitando projetá-la em direção à tela."
     ),
     "shoulder_asymmetry": "Verifique se os ombros estão relaxados e alinhados.",
+    "shoulder_elevation": (
+        "Relaxe os ombros e afaste-os das orelhas, mantendo o pescoço alongado."
+    ),
+    "screen_proximity": (
+        "Você está muito próximo da tela. Afaste o tronco e apoie as costas na cadeira."
+    ),
     "torso_tilt": (
         "Reposicione-se e procure apoiar adequadamente as costas."
     ),
 }
-
-MESSAGE_GOOD = "Postura adequada. Continue assim!"
-MESSAGE_UNKNOWN = (
-    "Não foi possível avaliar sua postura. "
-    "Posicione-se de frente para a câmera, com ombros e cabeça visíveis."
-)
-
 
 def get_recommendation(issue: str) -> str:
     return RECOMMENDATIONS.get(issue, "Ajuste sua postura.")
