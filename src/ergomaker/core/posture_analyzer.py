@@ -3,7 +3,6 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Mapping, Optional
 
-from matplotlib.pylab import get
 from ergomaker.core.posture_state import PostureStatus
 from ergomaker.core.recommendations import get_message
 
@@ -13,15 +12,14 @@ Landmarks = Mapping[str, Point]
 
 @dataclass(frozen=True)
 class AnalyzerConfig:
-    """Limites configuráveis. Valores ILUSTRATIVOS: calibrar com testes reais."""
-
+# Limites configuráveis. Valores ilustrativo
     head_tilt_max: float = 15.0
     shoulder_asymmetry_max: float = 8.0
     torso_tilt_max: float = 10.0
     min_visibility: float = 0.5
     min_presence: float = 0.5
     aspect_ratio: float = 640 / 480  # largura / altura do frame
-    neck_ratio_drop_max: float = 0.06
+    neck_ratio_drop_max: float = 0.035
     proximity_increase_max: float = 0.10
 
     @property
@@ -45,7 +43,7 @@ class PostureResult:
     warning_seconds: float = 0.0  # tempo de postura inadequada em contagem
 
     def to_dict(self) -> dict:
-        """Formato do contrato com a interface e a persistência."""
+    # Formato do contrato com a interface e a persistência.
         return {
             "status": self.status.value,
             "metrics": dict(self.metrics),
@@ -61,7 +59,7 @@ class PostureAnalyzer:
         self.config = config or AnalyzerConfig()
         self._baseline: dict[str, float] = {}
 
-#Calibração compensa o ângulo/posição da webcam
+# Calibração compensa o ângulo/posição da webcam
     def calibrate(self, landmarks: Optional[Landmarks]) -> bool:
         """Usa a postura atual (boa) do usuário como referência zero."""
         raw = self._raw_metrics(landmarks)
@@ -93,10 +91,13 @@ class PostureAnalyzer:
 
         # Métricas direcionais (exigem baseline calibrado)
         if self.is_calibrated:
-            if "neck_ratio" in raw and "neck_ratio" in self._baseline:
-                metrics["shoulder_elevation"] = max(
-                    0.0, self._baseline["neck_ratio"] - raw["neck_ratio"]
-                )
+            # Prefere a referência das orelhas; se uma orelha perder a visibilidade, usa o nariz 
+            for key in ("neck_ratio", "neck_ratio_nose"):
+                if key in raw and key in self._baseline:
+                    metrics["shoulder_elevation"] = max(
+                        0.0, self._baseline[key] - raw[key]
+                    )
+                    break
             if "shoulder_width" in raw and self._baseline.get("shoulder_width", 0.0) > 1e-6:
                 base_w = self._baseline["shoulder_width"]
                 metrics["screen_proximity"] = max(
@@ -115,7 +116,7 @@ class PostureAnalyzer:
         status = PostureStatus.WARNING if issues else PostureStatus.GOOD
         return PostureResult(
             status=status,
-            metrics={k: round(v, 1) for k, v in metrics.items()},
+            metrics={k: round(v, 3) for k, v in metrics.items()},
             issues=issues,
             message=get_message(status, issues),
         )
@@ -146,22 +147,10 @@ class PostureAnalyzer:
         aspect = self.config.aspect_ratio
         raw: dict[str, float] = {}
 
+        nose = get("nose")
         l_ear, r_ear = get("left_ear"), get("right_ear")
-        if self._reliable(l_ear) and self._reliable(r_ear):
-            raw["head_tilt"] = _angle_from_horizontal(l_ear, r_ear, aspect)
-
-        l_sh, r_sh = get("left_shoulder"), get("right_shoulder")
-        shoulders_ok = self._reliable(l_sh) and self._reliable(r_sh)
-        if shoulders_ok:
-            raw["shoulder_asymmetry"] = _angle_from_horizontal(l_sh, r_sh, aspect)
-
-        l_hip, r_hip = get("left_hip"), get("right_hip")
-        if shoulders_ok and self._reliable(l_hip) and self._reliable(r_hip):
-            shoulder_mid = _midpoint(l_sh, r_sh)
-            hip_mid = _midpoint(l_hip, r_hip)
-            raw["torso_tilt"] = _angle_from_vertical(hip_mid, shoulder_mid, aspect)
-
         ears_ok = self._reliable(l_ear) and self._reliable(r_ear)
+        nose_ok = self._reliable(nose)
         if ears_ok:
             raw["head_tilt"] = _angle_from_horizontal(l_ear, r_ear, aspect)
 
@@ -174,10 +163,18 @@ class PostureAnalyzer:
             sh_width = math.hypot(dx_sh, dy_sh)
             if sh_width > 1e-6:
                 raw["shoulder_width"] = sh_width
+                sh_mid_y = (l_sh["y"] + r_sh["y"]) / 2
                 if ears_ok:
                     ear_mid_y = (l_ear["y"] + r_ear["y"]) / 2
-                    sh_mid_y = (l_sh["y"] + r_sh["y"]) / 2
                     raw["neck_ratio"] = (sh_mid_y - ear_mid_y) / sh_width
+                if nose_ok:  # fallback quando uma orelha some
+                    raw["neck_ratio_nose"] = (sh_mid_y - nose["y"]) / sh_width
+
+        l_hip, r_hip = get("left_hip"), get("right_hip")
+        if shoulders_ok and self._reliable(l_hip) and self._reliable(r_hip):
+            shoulder_mid = _midpoint(l_sh, r_sh)
+            hip_mid = _midpoint(l_hip, r_hip)
+            raw["torso_tilt"] = _angle_from_vertical(hip_mid, shoulder_mid, aspect)
 
         return raw
 
