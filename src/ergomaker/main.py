@@ -33,7 +33,7 @@ def main():
         worker.frame_ready.connect(view.update_frame)
         worker.calibrated.connect(view.on_calibrated)
         worker.failed.connect(view.show_error)
-        worker.finished.connect(window.history_view.refresh)
+        worker.finished.connect(window.on_session_finished)
         current["worker"] = worker
         worker.start()
 

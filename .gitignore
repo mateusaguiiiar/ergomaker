@@ -20,3 +20,4 @@ Thumbs.db
 
 # Banco local
 *.db
+*.egg-info/

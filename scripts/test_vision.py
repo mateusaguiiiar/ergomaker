@@ -5,13 +5,13 @@ from pathlib import Path
 import cv2
 
 # Permite importar o pacote localizado dentro de src/
-sys.path.insert(0, str(Path(__file__).parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ergomaker.vision.camera import Camera
 from ergomaker.vision.pose_detector import PoseDetector
 
 
-MODEL_PATH = Path(__file__).parent / "models" / "pose_landmarker_lite.task"
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "pose_landmarker_lite.task"
 
 
 def main():

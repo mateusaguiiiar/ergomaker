@@ -19,7 +19,7 @@ class MainWindow(QMainWindow):
         self.home_view = HomeView(self.stack.setCurrentIndex)
         self.monitoring_view = MonitoringView()
         self.history_view = HistoryView(repo)
-        self.summary_view = SummaryView()
+        self.summary_view = SummaryView(repo)
 
         pages = [
             ("Início", self.home_view),
@@ -50,5 +50,15 @@ class MainWindow(QMainWindow):
         self.stack.currentChanged.connect(self._on_page_changed)
 
     def _on_page_changed(self, index):
-        if self.stack.widget(index) is self.history_view:
+        widget = self.stack.widget(index)
+        if widget is self.history_view:
             self.history_view.refresh()
+        elif widget is self.summary_view:
+            self.summary_view.refresh()
+
+    def on_session_finished(self):
+        """Atualiza histórico e resumo e abre a tela de resumo."""
+        self.history_view.refresh()
+        self.summary_view.refresh()
+        if not self.monitoring_view.has_error:   # em erro, deixa a mensagem visível
+            self.stack.setCurrentWidget(self.summary_view)
