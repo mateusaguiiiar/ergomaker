@@ -1,10 +1,13 @@
 
-import serial
+import sys
 import time
 
-# Altere COM3 para a porta do Arduino
+import serial
+
+# Uso: python scripts/teste_arduino.py COM3   (Linux: /dev/ttyUSB0 ou /dev/ttyACM0)
+port = sys.argv[1] if len(sys.argv) > 1 else "COM3"
 arduino = serial.Serial(
-    "COM3",
+    port,
     115200,
     timeout=1
 )

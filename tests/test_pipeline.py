@@ -60,18 +60,28 @@ class FakeStats:
                 "unknown_seconds": 0, "alert_count": self.alert_count}
 
 
+class FakeNotifier:
+    def __init__(self): self.alerts = 0; self.closed = False
+    def alert(self): self.alerts += 1
+    def close(self): self.closed = True
+
+
 def test_pipeline_grava_mudancas_alertas_e_resumo(tmp_path):
     repo = Repository(create_session_factory(tmp_path / "t.db"))
     ticks = iter(range(100))
     statuses = [Status.GOOD, Status.WARNING, Status.WARNING,
                 Status.WARNING, Status.WARNING, Status.GOOD]
 
+    notifier = FakeNotifier()
     p = MonitoringPipeline(FakeCamera(), FakeDetector(), FakeAnalyzer(statuses),
-                           FakeTimer(), FakeStats(), repo, clock=lambda: float(next(ticks)))
+                           FakeTimer(), FakeStats(), repo, clock=lambda: float(next(ticks)),
+                           notifier=notifier)
     p.start()
     for _ in statuses:
         p.step()
     p.stop()
+    p.close()
+    assert notifier.alerts == 1 and notifier.closed
 
     sessions = repo.list_sessions()
     assert sessions[0]["alert_count"] == 1

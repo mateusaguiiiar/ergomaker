@@ -7,7 +7,7 @@ name = "ergomaker"
 version = "0.1.0"
 description = "Monitoramento de postura pela webcam"
 requires-python = ">=3.10"
-dependencies = ["opencv-python", "mediapipe", "numpy", "PySide6", "SQLAlchemy"]
+dependencies = ["opencv-python", "mediapipe", "numpy", "PySide6", "SQLAlchemy", "pyserial"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

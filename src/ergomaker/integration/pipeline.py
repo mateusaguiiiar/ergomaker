@@ -5,7 +5,8 @@ from dataclasses import replace
 class MonitoringPipeline:
     """Câmera -> detector -> analisador -> alerta -> persistência. Sem Qt aqui."""
 
-    def __init__(self, camera, detector, analyzer, timer, stats, repo, clock=time.monotonic):
+    def __init__(self, camera, detector, analyzer, timer, stats, repo,
+                 clock=time.monotonic, notifier=None):
         self._camera = camera
         self._detector = detector
         self._analyzer = analyzer
@@ -13,6 +14,7 @@ class MonitoringPipeline:
         self._stats = stats
         self._repo = repo
         self._clock = clock
+        self._notifier = notifier   # ex.: ArduinoAlert (opcional)
         self.session_id = None
         self._last_key = None
         self._last_tick = None
@@ -52,6 +54,8 @@ class MonitoringPipeline:
         self._last_tick = now
         if alert:
             self._stats.alert_count += 1
+            if self._notifier is not None:
+                self._notifier.alert()
 
         data = result.to_dict()
         key = (data["status"], tuple(data["issues"]))
@@ -75,3 +79,5 @@ class MonitoringPipeline:
     def close(self):
         self._camera.release()
         self._detector.close()
+        if self._notifier is not None:
+            self._notifier.close()

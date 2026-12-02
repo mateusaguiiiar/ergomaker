@@ -3,7 +3,6 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Mapping, Optional
 
-from matplotlib.pylab import get
 from ergomaker.core.posture_state import PostureStatus
 from ergomaker.core.recommendations import get_message
 
@@ -115,7 +114,7 @@ class PostureAnalyzer:
         status = PostureStatus.WARNING if issues else PostureStatus.GOOD
         return PostureResult(
             status=status,
-            metrics={k: round(v, 1) for k, v in metrics.items()},
+            metrics={k: round(v, 3) for k, v in metrics.items()},
             issues=issues,
             message=get_message(status, issues),
         )
@@ -147,20 +146,6 @@ class PostureAnalyzer:
         raw: dict[str, float] = {}
 
         l_ear, r_ear = get("left_ear"), get("right_ear")
-        if self._reliable(l_ear) and self._reliable(r_ear):
-            raw["head_tilt"] = _angle_from_horizontal(l_ear, r_ear, aspect)
-
-        l_sh, r_sh = get("left_shoulder"), get("right_shoulder")
-        shoulders_ok = self._reliable(l_sh) and self._reliable(r_sh)
-        if shoulders_ok:
-            raw["shoulder_asymmetry"] = _angle_from_horizontal(l_sh, r_sh, aspect)
-
-        l_hip, r_hip = get("left_hip"), get("right_hip")
-        if shoulders_ok and self._reliable(l_hip) and self._reliable(r_hip):
-            shoulder_mid = _midpoint(l_sh, r_sh)
-            hip_mid = _midpoint(l_hip, r_hip)
-            raw["torso_tilt"] = _angle_from_vertical(hip_mid, shoulder_mid, aspect)
-
         ears_ok = self._reliable(l_ear) and self._reliable(r_ear)
         if ears_ok:
             raw["head_tilt"] = _angle_from_horizontal(l_ear, r_ear, aspect)
@@ -178,6 +163,12 @@ class PostureAnalyzer:
                     ear_mid_y = (l_ear["y"] + r_ear["y"]) / 2
                     sh_mid_y = (l_sh["y"] + r_sh["y"]) / 2
                     raw["neck_ratio"] = (sh_mid_y - ear_mid_y) / sh_width
+
+        l_hip, r_hip = get("left_hip"), get("right_hip")
+        if shoulders_ok and self._reliable(l_hip) and self._reliable(r_hip):
+            shoulder_mid = _midpoint(l_sh, r_sh)
+            hip_mid = _midpoint(l_hip, r_hip)
+            raw["torso_tilt"] = _angle_from_vertical(hip_mid, shoulder_mid, aspect)
 
         return raw
 

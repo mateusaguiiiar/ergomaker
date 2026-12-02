@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from ergomaker.integration.arduino import ArduinoAlert
 from ergomaker.core.posture_analyzer import PostureAnalyzer
 from ergomaker.core.posture_state import PersistenceTimer, SessionStats
 from ergomaker.integration.pipeline import MonitoringPipeline
@@ -24,4 +25,5 @@ def build_pipeline(repo) -> MonitoringPipeline:
         timer=PersistenceTimer(),
         stats=SessionStats(),
         repo=repo,
+        notifier=ArduinoAlert(),
     )
